@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>跃动老爹·开箱传奇</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #1a1a2e;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #app {
+            width: 100%;
+            max-width: 420px;
+            min-height: 100vh;
+            background: #16213e;
+            color: white;
+            padding: 20px;
+            position: relative;
+        }
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* 登录 */
+        .login-box {
+            text-align: center;
+            padding-top: 60px;
+        }
+        .login-box h1 { font-size: 32px; margin-bottom: 40px; color: #ffd700; }
+        .login-box input {
+            width: 100%; padding: 14px; margin: 10px 0;
+            border-radius: 10px; border: none; font-size: 16px;
+        }
+        .login-box button {
+            width: 100%; padding: 14px; margin: 8px 0;
+            border-radius: 10px; border: none; font-size: 18px;
+            font-weight: bold; cursor: pointer;
+        }
+        .btn-login { background: #ffd700; color: #1a1a2e; }
+        .btn-register { background: #3a3a5c; color: white; }
+        .btn-login:active, .btn-register:active { opacity: 0.8; }
+
+        /* 游戏主界面 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .header h2 { color: #ffd700; font-size: 20px; }
+        .header button {
+            background: #c0392b; color: white; border: none;
+            padding: 8px 16px; border-radius: 8px; font-size: 14px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #1e2d4a;
+            padding: 14px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-card .label { color: #aaa; font-size: 13px; }
+        .stat-card .value { color: #ffd700; font-size: 22px; font-weight: bold; margin-top: 5px; }
+
+        .tab-bar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+        .tab-bar button {
+            flex: 1; padding: 12px;
+            border: none; border-radius: 10px;
+            background: #1e2d4a; color: white;
+            font-size: 15px; cursor: pointer;
+        }
+        .tab-bar button.active { background: #ffd700; color: #1a1a2e; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* 战斗 */
+        #enemy-area {
+            text-align: center;
+            margin: 30px 0;
+        }
+        #enemy {
+            font-size: 100px;
+            display: inline-block;
+            cursor: pointer;
+            transition: transform 0.05s;
+            animation: bounce 1s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        #enemy:active { transform: scale(0.85); }
+        #fight-log {
+            text-align: center;
+            color: #ffd700;
+            font-size: 18px;
+            margin: 20px 0;
+            min-height: 30px;
+        }
+
+        /* 开箱 */
+        #chest-area {
+            text-align: center;
+            margin: 40px 0;
+        }
+        #chest {
+            font-size: 120px;
+            cursor: pointer;
+            animation: glow 1.5s infinite;
+        }
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 10px #ffd700); }
+            50% { filter: drop-shadow(0 0 30px #ff8c00); }
+        }
+        .quality-0 { color: #fff; }
+        .quality-1 { color: #00ff00; }
+        .quality-2 { color: #00bfff; }
+        .quality-3 { color: #bf00ff; }
+        .quality-4 { color: #ff8c00; }
+        .quality-5 { color: #ff0000; text-shadow: 0 0 10px #ff0000; }
+
+        /* 排行榜 */
+        .rank-list { list-style: none; }
+        .rank-list li {
+            display: flex; justify-content: space-between;
+            padding: 14px; margin: 6px 0;
+            background: #1e2d4a; border-radius: 10px;
+        }
+        .rank-list .rank { color: #ffd700; font-weight: bold; }
+
+        .floating {
+            position: fixed;
+            pointer-events: none;
+            font-size: 26px;
+            font-weight: bold;
+            z-index: 999;
+            animation: floatUp 1s ease-out forwards;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- 登录 -->
+    <div id="login-screen" class="screen active">
+        <div class="login-box">
+            <h1>⚔️ 跃动老爹</h1>
+            <p style="color:#aaa;margin-bottom:30px;">开箱变强 · 一刀999</p>
+            <input type="text" id="login-username" placeholder="用户名">
+            <input type="password" id="login-password" placeholder="密码">
+            <button class="btn-login" onclick="doLogin()">登 录</button>
+            <button class="btn-register" onclick="doRegister()">注 册</button>
+            <p id="login-msg" style="color:#e74c3c;margin-top:15px;"></p>
+        </div>
+    </div>
+
+    <!-- 游戏 -->
+    <div id="game-screen" class="screen">
+        <div class="header">
+            <h2>👤 <span id="display-name"></span></h2>
+            <button onclick="logout()">退出</button>
+        </div>
+        <div class="stats">
+            <div class="stat-card"><div class="label">💰 金币</div><div class="value" id="gold-val">0</div></div>
+            <div class="stat-card"><div class="label">⚔️ 攻击力</div><div class="value" id="power-val">1</div></div>
+            <div class="stat-card"><div class="label">📈 挂机/秒</div><div class="value" id="income-val">0</div></div>
+            <div class="stat-card"><div class="label">🏆 等级</div><div class="value" id="level-val">1</div></div>
+        </div>
+        <div class="tab-bar">
+            <button class="active" onclick="switchTab('fight')">⚔️ 战斗</button>
+            <button onclick="switchTab('chest')">🎁 开箱</button>
+            <button onclick="switchTab('rank')">🏆 排行</button>
+        </div>
+
+        <!-- 战斗 -->
+        <div id="tab-fight" class="tab-content active">
+            <div id="enemy-area"><div id="enemy">🐲</div></div>
+            <div id="fight-log">戳上方怪物开始战斗！</div>
+            <button style="width:100%;padding:14px;background:#3a3a5c;color:white;border:none;border-radius:10px;font-size:16px;" onclick="saveGame()">💾 保存进度</button>
+        </div>
+
+        <!-- 开箱 -->
+        <div id="tab-chest" class="tab-content">
+            <div id="chest-area"><div id="chest" onclick="openChest()">🎁</div></div>
+            <p style="text-align:center;color:#aaa;">点击宝箱，花费 <b>100</b> 金币开箱！</p>
+            <p id="chest-result" style="text-align:center;font-size:22px;margin-top:20px;min-height:40px;"></p>
+        </div>
+
+        <!-- 排行 -->
+        <div id="tab-rank" class="tab-content">
+            <button style="width:100%;padding:14px;background:#3a3a5c;color:white;border:none;border-radius:10px;font-size:16px;margin-bottom:15px;" onclick="loadRank()">🔄 刷新排行</button>
+            <ul class="rank-list" id="rank-list"></ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = '';  // 同源，空字符串即可
+    let player = null;
+    let saveTimer = null;
+
+    async function api(url, method='GET', body=null) {
+        const opts = { method, headers: {'Content-Type':'application/json'} };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(API + url, opts);
+        return await res.json();
+    }
+
+    function showMsg(elId, text, color='#e74c3c') {
+        const el = document.getElementById(elId);
+        el.textContent = text;
+        el.style.color = color;
+    }
+
+    async function doRegister() {
+        const u = document.getElementById('login-username').value.trim();
+        const p = document.getElementById('login-password').value;
+        const r = await api('/register', 'POST', {username: u, password: p});
+        if (r.error) showMsg('login-msg', r.error);
+        else showMsg('login-msg', '注册成功！请登录', '#2ecc71');
+    }
+
+    async function doLogin() {
+        const u = document.getElementById('login-username').value.trim();
+        const p = document.getElementById('login-password').value;
+        const r = await api('/login', 'POST', {username: u, password: p});
+        if (r.error) { showMsg('login-msg', r.error); return; }
+        player = r;
+        document.getElementById('login-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        document.getElementById('display-name').textContent = player.username;
+        updateUI();
+        if (r.offline_earn > 0) {
+            showFloating(200, 300, `离线收益 +${Math.floor(r.offline_earn)}`, '#00ffff');
+        }
+        autoSave();
+    }
+
+    function logout() {
+        clearInterval(saveTimer);
+        player = null;
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('login-screen').classList.add('active');
+    }
+
+    function updateUI() {
+        if (!player) return;
+        document.getElementById('gold-val').textContent = Math.floor(player.gold);
+        document.getElementById('power-val').textContent = player.click_power.toFixed(1);
+        document.getElementById('income-val').textContent = player.auto_income.toFixed(1);
+        document.getElementById('level-val').textContent = player.level;
+    }
+
+    function showFloating(x, y, text, color) {
+        const el = document.createElement('div');
+        el.className = 'floating';
+        el.textContent = text;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.color = color;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+    }
+
+    // 战斗
+    document.getElementById('enemy').addEventListener('click', function(e) {
+        if (!player) return;
+        let dmg = player.click_power;
+        let text = `-${dmg.toFixed(0)}`;
+        let color = '#ffd700';
+        if (Math.random() < 0.25) {
+            dmg *= 3;
+            text = `💥暴击! -${dmg.toFixed(0)}`;
+            color = '#ff6347';
+        }
+        player.gold += dmg;
+        player.total_earned = (player.total_earned || 0) + dmg;
+        if (player.total_earned > player.level * 1000) player.level++;
+        updateUI();
+        const rect = e.target.getBoundingClientRect();
+        showFloating(rect.left + rect.width/2 - 30, rect.top, text, color);
+        document.getElementById('fight-log').textContent = `造成 ${dmg.toFixed(0)} 点伤害！`;
+    });
+
+    // 开箱
+    function openChest() {
+        if (!player) return;
+        if (player.gold < 100) {
+            document.getElementById('chest-result').textContent = '金币不足！需要100金币';
+            return;
+        }
+        player.gold -= 100;
+        const rand = Math.random();
+        const qualities = [
+            { name: '普通', color: '#fff', boost: 0.3 },
+            { name: '精良', color: '#00ff00', boost: 1 },
+            { name: '稀有', color: '#00bfff', boost: 3 },
+            { name: '史诗', color: '#bf00ff', boost: 7 },
+            { name: '传说', color: '#ff8c00', boost: 15 },
+            { name: '神话', color: '#ff0000', boost: 30 }
+        ];
+        let idx = 0;
+        if (rand > 0.98) idx = 5;
+        else if (rand > 0.90) idx = 4;
+        else if (rand > 0.70) idx = 3;
+        else if (rand > 0.45) idx = 2;
+        else if (rand > 0.20) idx = 1;
+        const item = qualities[idx];
+        player.click_power += item.boost;
+        updateUI();
+        document.getElementById('chest-result').innerHTML = 
+            `<span style="color:${item.color}">获得【${item.name}】装备！攻击力 +${item.boost}</span>`;
+        saveGame();
+    }
+
+    // 排行榜
+    async function loadRank() {
+        const data = await api('/rank');
+        const list = document.getElementById('rank-list');
+        list.innerHTML = '';
+        data.forEach((p, i) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span><span class="rank">#${i+1}</span> ${p.username}</span>
+                            <span>Lv.${p.level} | 💰${Math.floor(p.gold)}</span>`;
+            if (player && p.username === player.username) li.style.border = '2px solid #ffd700';
+            list.appendChild(li);
+        });
+    }
+
+    async function saveGame() {
+        if (!player) return;
+        await api('/save', 'POST', {
+            username: player.username,
+            gold: player.gold,
+            click_power: player.click_power,
+            auto_income: player.auto_income,
+            level: player.level,
+            total_earned: player.total_earned || 0
+        });
+        showFloating(200, 500, '已保存 ✅', '#2ecc71');
+    }
+
+    function autoSave() {
+        clearInterval(saveTimer);
+        saveTimer = setInterval(() => saveGame(), 30000);
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(d => d.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        event.target.classList.add('active');
+        if (tab === 'rank') loadRank();
+    }
+
+    // 挂机收益
+    setInterval(() => {
+        if (player && player.auto_income > 0) {
+            player.gold += player.auto_income;
+            updateUI();
+        }
+    }, 1000);
+</script>
+</body>
+</html>
